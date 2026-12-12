@@ -1,0 +1,56 @@
+name: Validate Plugin Manifests & Scripts
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate JSON manifests & cross-agent layout
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+
+          manifests = [
+              ".claude-plugin/marketplace.json",
+              ".agents/plugins/marketplace.json",
+              "plugins/documentary/plugin.json",
+              "plugins/documentary/.claude-plugin/plugin.json",
+              "plugins/documentary/.codex-plugin/plugin.json",
+          ]
+          data = {}
+          for m in manifests:
+              assert os.path.isfile(m), f"Missing manifest: {m}"
+              with open(m, encoding="utf-8") as f:
+                  data[m] = json.load(f)
+
+          # Cross-check plugin name & version parity across all 3 harnesses
+          p_agy = data["plugins/documentary/plugin.json"]
+          p_cc  = data["plugins/documentary/.claude-plugin/plugin.json"]
+          p_cdx = data["plugins/documentary/.codex-plugin/plugin.json"]
+          assert p_agy["name"] == p_cc["name"] == p_cdx["name"] == "documentary"
+          assert p_agy["version"] == p_cc["version"] == p_cdx["version"]
+          assert len(p_cdx["interface"]["shortDescription"]) <= 30
+
+          # Verify referenced assets & skills exist
+          assert os.path.isfile(os.path.join("plugins/documentary", p_agy["logo"]))
+          assert os.path.isfile("plugins/documentary/skills/documentary/SKILL.md")
+          print("All 5 JSON manifests & cross-agent invariants passed.")
+          PY
+      - name: Compile-check bundled Python scripts
+        run: |
+          python3 -m py_compile \
+            plugins/documentary/skills/documentary/scripts/engine.py \
+            plugins/documentary/skills/documentary/scripts/scaffold_doc.py \
+            plugins/documentary/skills/documentary/scripts/prep_media.py \
+            plugins/documentary/skills/documentary/scripts/align_vo.py \
+            plugins/documentary/skills/documentary/templates/mix.py
+      - name: Verify engine.py help runs cleanly
+        run: python3 plugins/documentary/skills/documentary/scripts/engine.py --help

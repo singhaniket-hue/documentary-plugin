@@ -1,0 +1,217 @@
+r"""Prepare user photos, scans, GIFs/WebPs, PDFs, and VIDEO CLIPS + generate Natural Earth 1:50m borderless map_data.js.
+Video clips are extracted into deterministic numbered JPEG sequences (assets/clips/<stem>/f_0001.jpg)
+plus 48 kHz audio.wav so parallel headless Chrome workers render video frames with 100% determinism.
+
+Usage:
+  python3 "<skill_dir>/scripts/engine.py" py "<skill_dir>/scripts/prep_media.py" "<project_dir>" [--fps 30] [--max-video-w 1280]
+      [--regions "india:66,99,6,37" "eur:-12.8,21.2,36.5,58.5"] [--globe]
+"""
+import argparse, json, math, os, subprocess, urllib.request
+from PIL import Image
+
+IMAGE_EXTS = {'.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.tif', '.tiff'}
+VIDEO_EXTS = {'.mp4', '.mov', '.webm', '.mkv', '.avi', '.m4v'}
+MAP_CACHE = os.path.join(os.path.expanduser('~'), '.cache', 'documentary-skill', 'ne_50m_land.geojson')
+NE_URLS = [
+    'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_land.geojson',
+    'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_land.geojson',
+]
+
+
+def probe_video(path):
+    cmd = [
+        'ffprobe', '-v', 'error', '-select_streams', 'v:0',
+        '-show_entries', 'stream=width,height,r_frame_rate,duration',
+        '-show_entries', 'format=duration', '-of', 'json', path
+    ]
+    out = subprocess.check_output(cmd, text=True)
+    data = json.loads(out)
+    st = (data.get('streams') or [{}])[0]
+    dur = float(st.get('duration') or (data.get('format') or {}).get('duration') or 0)
+    return int(st.get('width', 0)), int(st.get('height', 0)), dur
+
+
+def has_audio(path):
+    out = subprocess.check_output(
+        ['ffprobe', '-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', path],
+        text=True
+    ).strip()
+    return bool(out)
+
+
+def prep_assets(proj, fps, max_video_w):
+    assets_dir = os.path.join(proj, 'assets')
+    os.makedirs(assets_dir, exist_ok=True)
+    manifest = {'images': {}, 'videos': {}, 'other': []}
+
+    for fn in sorted(os.listdir(assets_dir)):
+        p = os.path.join(assets_dir, fn)
+        if not os.path.isfile(p) or fn == 'media_manifest.json':
+            continue
+        stem, ext = os.path.splitext(fn)
+        el = ext.lower()
+
+        if el in IMAGE_EXTS:
+            im = Image.open(p)
+            w, h = im.size
+            note = 'LOW-RES: frame as small physical print, avoid zooming into faces' if min(w, h) < 500 else 'OK'
+            entry = {'file': fn, 'width': w, 'height': h, 'aspect': round(w / max(1, h), 4), 'mode': im.mode, 'note': note}
+            # Convert animated/palette gif or webp to crisp PNG sibling while keeping original intact
+            if el in ('.gif', '.webp'):
+                conv_fn = f'{stem}_converted.png'
+                im.convert('RGBA').save(os.path.join(assets_dir, conv_fn))
+                entry['converted_png'] = conv_fn
+            manifest['images'][fn] = entry
+            print(f'  [IMG] {fn:34s} {w:4d}x{h:<4d} ({entry["aspect"]:.2f})  {note}')
+
+        elif el in VIDEO_EXTS:
+            vw, vh, dur = probe_video(p)
+            clip_dir = os.path.join(assets_dir, 'clips', stem)
+            os.makedirs(clip_dir, exist_ok=True)
+            # Extract deterministic numbered JPEG sequence at target fps
+            vf = f"fps={fps},scale='min({max_video_w},iw)':-2"
+            subprocess.run(
+                ['ffmpeg', '-y', '-loglevel', 'error', '-i', p, '-vf', vf, '-q:v', '3',
+                 os.path.join(clip_dir, 'f_%04d.jpg')],
+                check=True
+            )
+            frames = sorted(f for f in os.listdir(clip_dir) if f.startswith('f_') and f.endswith('.jpg'))
+            ew, eh = Image.open(os.path.join(clip_dir, frames[0])).size if frames else (vw, vh)
+            audio_rel = None
+            if has_audio(p):
+                aud_path = os.path.join(clip_dir, 'audio.wav')
+                subprocess.run(
+                    ['ffmpeg', '-y', '-loglevel', 'error', '-i', p, '-vn', '-ar', '48000', '-ac', '2', aud_path],
+                    check=True
+                )
+                audio_rel = f'assets/clips/{stem}/audio.wav'
+            manifest['videos'][stem] = {
+                'source': fn,
+                'dir': f'./assets/clips/{stem}',
+                'fps': fps,
+                'frames': len(frames),
+                'width': ew,
+                'height': eh,
+                'aspect': round(ew / max(1, eh), 4),
+                'duration': round(dur, 3),
+                'audio': audio_rel,
+            }
+            print(f'  [VID] {fn:34s} {ew:4d}x{eh:<4d} {dur:.2f}s -> {len(frames)} deterministic frames @ {fps}fps')
+
+        else:
+            manifest['other'].append(fn)
+            print(f'  [OTH] {fn}')
+
+    json.dump(manifest, open(os.path.join(assets_dir, 'media_manifest.json'), 'w', encoding='utf-8'), indent=2)
+    with open(os.path.join(proj, 'media_manifest.js'), 'w', encoding='utf-8') as f:
+        f.write('// Auto-generated by prep_media.py — deterministic photo & video clip manifest\n')
+        f.write('export const MEDIA = ' + json.dumps(manifest, indent=2) + ';\n')
+    print(f'Wrote assets/media_manifest.json and media_manifest.js')
+
+
+def fetch_natural_earth():
+    if os.path.exists(MAP_CACHE):
+        return json.load(open(MAP_CACHE, encoding='utf-8'))
+    os.makedirs(os.path.dirname(MAP_CACHE), exist_ok=True)
+    for u in NE_URLS:
+        try:
+            raw = urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=30).read()
+            geo = json.loads(raw.decode('utf-8'))
+            with open(MAP_CACHE, 'wb') as f:
+                f.write(raw)
+            print(f'Cached Natural Earth physical land ({len(geo["features"])} features) -> {MAP_CACHE}')
+            return geo
+        except Exception as e:
+            print(f'  warning: could not fetch {u}: {e}')
+    raise RuntimeError('Failed to fetch Natural Earth physical land GeoJSON')
+
+
+def build_maps(proj, region_specs, include_globe):
+    if not region_specs and not include_globe:
+        return
+    geo = fetch_natural_earth()
+    all_rings = []
+    for f in geo['features']:
+        g = f['geometry']
+        if g['type'] == 'Polygon':
+            all_rings.append(g['coordinates'][0])
+        elif g['type'] == 'MultiPolygon':
+            for poly in g['coordinates']:
+                all_rings.append(poly[0])
+
+    regions_out = {}
+    for spec in region_specs:
+        # format: name:lon0,lon1,lat0,lat1
+        name, box = spec.split(':', 1)
+        lon0, lon1, lat0, lat1 = [float(x) for x in box.split(',')]
+        rings = []
+        for ring in all_rings:
+            lons = [p[0] for p in ring]; lats = [p[1] for p in ring]
+            if max(lons) < lon0 or min(lons) > lon1 or max(lats) < lat0 or min(lats) > lat1:
+                continue
+            pts = [[round(p[0], 3), round(p[1], 3)] for p in ring]
+            if len(pts) >= 4:
+                rings.append(pts)
+        regions_out[name] = {'bounds': [lon0, lon1, lat0, lat1], 'rings': rings}
+        print(f'  [MAP] region "{name}" ({lon0}..{lon1}, {lat0}..{lat1}) -> {len(rings)} coastline rings (borderless)')
+
+    globe_dots = []
+    if include_globe:
+        ring_boxes = []
+        for r in all_rings:
+            sr = r[::2] if len(r) > 80 else r
+            lons = [p[0] for p in sr]; lats = [p[1] for p in sr]
+            ring_boxes.append((min(lons), max(lons), min(lats), max(lats), sr))
+
+        def pip(lon, lat, ring):
+            inside = False; j = len(ring) - 1
+            for i in range(len(ring)):
+                xi, yi = ring[i][0], ring[i][1]; xj, yj = ring[j][0], ring[j][1]
+                if ((yi > lat) != (yj > lat)) and (lon < (xj - xi) * (lat - yi) / (yj - yi + 1e-12) + xi):
+                    inside = not inside
+                j = i
+            return inside
+
+        def is_land(lon, lat):
+            for x0, x1, y0, y1, r in ring_boxes:
+                if x0 <= lon <= x1 and y0 <= lat <= y1 and pip(lon, lat, r):
+                    return True
+            return False
+
+        N_TOT = 6800
+        phi = math.pi * (3.0 - math.sqrt(5.0))
+        for i in range(N_TOT):
+            y = 1.0 - (i / float(N_TOT - 1)) * 2.0
+            lat = math.degrees(math.asin(max(-1.0, min(1.0, y))))
+            if lat < -62 or lat > 78:
+                continue
+            lon = ((math.degrees(phi * i) + 180.0) % 360.0) - 180.0
+            if is_land(lon, lat):
+                globe_dots.append([round(lon, 1), round(lat, 1)])
+        print(f'  [GLOBE] 3D halftone Earth -> {len(globe_dots)} Natural Earth 1:50m physical land dots')
+
+    out_path = os.path.join(proj, 'map_data.js')
+    with open(out_path, 'w', encoding='utf-8') as f:
+        f.write('// Natural Earth 1:50m Physical Land (Public Domain / CC0) — Coastlines ONLY, zero political borders.\n')
+        f.write('export const MAP_REGIONS = ' + json.dumps(regions_out, separators=(',', ':')) + ';\n')
+        f.write('export const GLOBE_DOTS = ' + json.dumps(globe_dots, separators=(',', ':')) + ';\n')
+    print(f'Wrote {out_path} ({os.path.getsize(out_path)} bytes)')
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('project_dir')
+    ap.add_argument('--fps', type=int, default=30)
+    ap.add_argument('--max-video-w', type=int, default=1280)
+    ap.add_argument('--regions', nargs='*', default=[], help='Regional maps as name:lon0,lon1,lat0,lat1')
+    ap.add_argument('--globe', action='store_true', help='Include 1,788-dot 3D Natural Earth halftone globe')
+    args = ap.parse_args()
+
+    proj = os.path.abspath(args.project_dir)
+    print(f'Preparing media in {proj}...')
+    prep_assets(proj, args.fps, args.max_video_w)
+    build_maps(proj, args.regions, args.globe)
+
+
+if __name__ == '__main__':
+    main()

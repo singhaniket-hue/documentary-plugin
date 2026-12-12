@@ -1,0 +1,22 @@
+{
+  "name": "documentary-plugin",
+  "owner": {
+    "name": "singhaniket-hue",
+    "url": "https://github.com/singhaniket-hue"
+  },
+  "metadata": {
+    "description": "Prestige single-take archival/editorial documentary production plugin for Claude Code, OpenAI Codex, and Google Antigravity."
+  },
+  "plugins": [
+    {
+      "name": "documentary",
+      "description": "Direct and produce single-take archival/editorial documentaries rendered in code (WebGL2 + Canvas 2D via Lemo-Opuscar) with English or Hinglish narration, English-only visuals, real photos/documents/video clips, tactile foley, and 21:9 4K BT.709 MP4 mastering.",
+      "version": "1.0.0",
+      "source": "./plugins/documentary",
+      "author": {
+        "name": "singhaniket-hue",
+        "url": "https://github.com/singhaniket-hue"
+      }
+    }
+  ]
+}

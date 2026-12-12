@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>__TITLE__</title>
+<link rel="stylesheet" href="./fonts/fonts.css">
+<style>
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: #070d0f;
+  }
+  canvas {
+    display: block; width: 100vw; height: 100vh;
+  }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<script type="module">
+// Narration language: __LANG__ | Visual typography: STRICTLY ENGLISH ONLY
+import { TL } from './timeline_data.js';
+import { OBJ, objUVToWorld, cameraAt, worldToScreen } from './camera.js';
+import { createRenderer } from './renderer.js';
+
+const canvas = document.getElementById('stage');
+window.DUR = TL.dur || 18.0;
+
+// Exact frame-locked cue events exported to events.json -> read by mix.py
+window.EV = [
+  { t: 2.50, type: 'paper_slide',  gain: 0.70, pan: -0.15 },
+  { t: 3.20, type: 'paper_settle', gain: 0.85, pan: -0.08 },
+  { t: 3.32, type: 'pin_lock',     gain: 0.72, pan:  0.14 },
+];
+
+function boxOnObj(obj, u0, v0, u1, v1, cam, W, H) {
+  const pts = [
+    objUVToWorld(obj, u0, v0),
+    objUVToWorld(obj, u1, v0),
+    objUVToWorld(obj, u1, v1),
+    objUVToWorld(obj, u0, v1),
+  ].map(p => worldToScreen(p.x, p.y, 0.002, cam, W, H));
+  return {
+    x0: Math.min(...pts.map(p => p.x)),
+    y0: Math.min(...pts.map(p => p.y)),
+    x1: Math.max(...pts.map(p => p.x)),
+    y1: Math.max(...pts.map(p => p.y)),
+  };
+}
+
+// Permitted English-only hero text blocks verified by core/render/readcheck.mjs
+window.TEXTS = (t) => {
+  const W = window.innerWidth, H = window.innerHeight;
+  const cam = cameraAt(t);
+  const dur = window.DUR;
+  const out = [];
+  if (t >= dur * 0.76 && t <= dur) {
+    out.push({ id: 'hero_card', text: '__TITLE__.', ...boxOnObj(OBJ.heroCard, 0.14, 0.36, 0.86, 0.66, cam, W, H) });
+  }
+  return out;
+};
+
+const renderer = await createRenderer(canvas);
+window.render = (t) => { renderer.render(t); };
+window.render(0);
+window.READY = true;
+</script>
+</body>
+</html>

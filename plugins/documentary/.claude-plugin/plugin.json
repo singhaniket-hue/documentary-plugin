@@ -1,0 +1,24 @@
+{
+  "name": "documentary",
+  "version": "1.0.0",
+  "description": "Direct and produce single-take archival/editorial documentaries rendered in code (WebGL2 + Canvas 2D via Lemo-Opuscar) with English or Hinglish narration, English-only visuals, real photos/documents/video clips, tactile foley, and 21:9 4K BT.709 MP4 mastering.",
+  "author": {
+    "name": "singhaniket-hue",
+    "url": "https://github.com/singhaniket-hue"
+  },
+  "homepage": "https://github.com/singhaniket-hue/documentary-plugin",
+  "repository": "https://github.com/singhaniket-hue/documentary-plugin",
+  "license": "MIT",
+  "keywords": [
+    "documentary",
+    "video-production",
+    "webgl2",
+    "canvas2d",
+    "lemo-opuscar",
+    "motion-graphics",
+    "archival",
+    "hinglish",
+    "4k",
+    "bt709"
+  ]
+}

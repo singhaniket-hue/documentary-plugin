@@ -1,0 +1,20 @@
+{
+  "name": "documentary-plugin",
+  "interface": {
+    "displayName": "Documentary Plugin"
+  },
+  "plugins": [
+    {
+      "name": "documentary",
+      "source": {
+        "source": "local",
+        "path": "./plugins/documentary"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

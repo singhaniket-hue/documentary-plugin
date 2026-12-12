@@ -1,0 +1,45 @@
+{
+  "name": "documentary",
+  "version": "1.0.0",
+  "description": "Direct and produce single-take archival/editorial documentaries rendered in code (WebGL2 + Canvas 2D via Lemo-Opuscar) with English or Hinglish narration, English-only visuals, real photos/documents/video clips, tactile foley, and 21:9 4K BT.709 MP4 mastering.",
+  "author": {
+    "name": "singhaniket-hue",
+    "url": "https://github.com/singhaniket-hue"
+  },
+  "homepage": "https://github.com/singhaniket-hue/documentary-plugin",
+  "repository": "https://github.com/singhaniket-hue/documentary-plugin",
+  "license": "MIT",
+  "keywords": [
+    "documentary",
+    "video-production",
+    "webgl2",
+    "canvas2d",
+    "lemo-opuscar",
+    "motion-graphics",
+    "archival",
+    "hinglish",
+    "4k"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Documentary",
+    "shortDescription": "Code-rendered 4K documentaries",
+    "longDescription": "Direct and produce unbroken single-take archival and editorial documentaries rendered in WebGL2 and Canvas 2D via Lemo-Opuscar, with English or Hinglish voiceover, strictly English-only on-screen visuals, real photos/documents/video clips, tactile foley, and 21:9 4K BT.709 MP4 mastering.",
+    "developerName": "singhaniket-hue",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/singhaniket-hue/documentary-plugin",
+    "composerIcon": "./assets/logo.svg",
+    "logo": "./assets/logo.svg",
+    "defaultPrompt": [
+      "Create a single-take documentary from my script, photos, and video clips.",
+      "Make a Hinglish documentary with English-only visuals and generated voiceover.",
+      "Turn my recorded voiceover and archival documents into a 21:9 4K documentary MP4."
+    ],
+    "brandColor": "#E05242"
+  }
+}

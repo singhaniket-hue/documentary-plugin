@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none">
+  <defs>
+    <radialGradient id="bg" cx="44%" cy="40%" r="65%">
+      <stop offset="0%" stop-color="#173034"/>
+      <stop offset="100%" stop-color="#0A1416"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FF6A57" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#E05242" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- 10% breathing margin around rounded square tile so it reads cleanly on both light and dark themes -->
+  <rect x="24" y="24" width="208" height="208" rx="44" fill="url(#bg)" stroke="#2E5359" stroke-width="4"/>
+
+  <!-- Subtle tactical coastline silhouette & coordinate grid -->
+  <path d="M52 178 C78 158, 96 164, 120 142 C142 122, 152 96, 184 82 L204 82 L204 198 C204 202, 200 206, 194 206 L62 206 C56 206, 52 202, 52 196 Z" fill="#1D363A" opacity="0.72"/>
+  <path d="M52 178 C78 158, 96 164, 120 142 C142 122, 152 96, 184 82" stroke="#54868C" stroke-width="2.5" stroke-opacity="0.55" fill="none"/>
+
+  <!-- Small archival Polaroid print tilted bottom-left -->
+  <g transform="translate(56 120) rotate(-6)">
+    <rect x="0" y="0" width="66" height="58" rx="3" fill="#CFD3CE"/>
+    <rect x="7" y="7" width="52" height="36" rx="1" fill="#16272A"/>
+    <!-- Curved vermilion string from tack pin to reticle -->
+    <circle cx="57" cy="5" r="3.5" fill="#E05242"/>
+  </g>
+  <path d="M113 119 Q138 144 156 112" stroke="#E05242" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+
+  <!-- Signature vermilion tactical crosshair reticle -->
+  <circle cx="158" cy="110" r="38" fill="url(#glow)"/>
+  <circle cx="158" cy="110" r="24" stroke="#E05242" stroke-width="3.5"/>
+  <circle cx="158" cy="110" r="13" stroke="#E05242" stroke-width="2" stroke-opacity="0.55"/>
+  <line x1="158" y1="74" x2="158" y2="90" stroke="#E05242" stroke-width="3" stroke-linecap="round"/>
+  <line x1="158" y1="130" x2="158" y2="146" stroke="#E05242" stroke-width="3" stroke-linecap="round"/>
+  <line x1="122" y1="110" x2="138" y2="110" stroke="#E05242" stroke-width="3" stroke-linecap="round"/>
+  <line x1="178" y1="110" x2="194" y2="110" stroke="#E05242" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="158" cy="110" r="6" fill="#FF6A57"/>
+  <circle cx="158" cy="110" r="2.5" fill="#FFF2EE"/>
+
+  <!-- Subtle bottom chronological timeline ruler + vermilion tick -->
+  <line x1="56" y1="204" x2="200" y2="204" stroke="#B4CDD2" stroke-opacity="0.32" stroke-width="2"/>
+  <line x1="150" y1="204" x2="166" y2="204" stroke="#E05242" stroke-width="3"/>
+  <line x1="158" y1="204" x2="158" y2="213" stroke="#E05242" stroke-width="3"/>
+</svg>
